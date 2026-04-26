@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# near-library-jp
 
-## Getting Started
+現在地または住所から近くの図書館を検索できる Web サービス。
+[カーリル図書館API](https://calil.jp/doc/api_ref.html) を利用しています。
 
-First, run the development server:
+## 主な機能
+
+- **現在地から近い図書館一覧**: ブラウザの位置情報を使い、距離順に表示
+- **住所から検索**: 都道府県（必須）+ 市区町村（任意）で検索
+
+## 技術スタック
+
+- Next.js 16 (App Router) / React 19
+- TypeScript
+- Tailwind CSS v4
+- カーリルAPIキーは Next.js API ルート (`/api/libraries`) でサーバーサイドプロキシ
+
+## ローカル開発
 
 ```bash
+npm install
+cp .env.example .env.local
+# .env.local の CALIL_APPKEY に自分の API キーをセット
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`http://localhost:3000` を開く。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### API キーの取得
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+[カーリル API ダッシュボード](https://calil.jp/api/dashboard/) から無料で取得できます。
 
-## Learn More
+## API ルート
 
-To learn more about Next.js, take a look at the following resources:
+`GET /api/libraries`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| param  | type             | required             | note                    |
+| ------ | ---------------- | -------------------- | ----------------------- |
+| mode   | "geo"\|"address" | yes                  |                         |
+| lat    | number           | mode=geo             | -90〜90                 |
+| lng    | number           | mode=geo             | -180〜180               |
+| pref   | string           | mode=address         | 47都道府県のいずれか    |
+| city   | string           | -                    | mode=address 時のみ有効 |
+| limit  | number           | -                    | 1〜100、default 30      |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+成功レスポンス:
 
-## Deploy on Vercel
+```json
+{
+  "ok": true,
+  "count": 12,
+  "results": [
+    {
+      "systemid": "Tokyo_Shibuya",
+      "formal": "渋谷区立中央図書館",
+      "categoryLabel": "公共(小)",
+      "address": "...",
+      "tel": "...",
+      "lat": 35.658,
+      "lng": 139.701,
+      "distanceKm": 1.2,
+      "mapsUrl": "https://www.google.com/maps/search/?api=1&query=35.658,139.701"
+    }
+  ]
+}
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## デプロイ (Vercel)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. このリポジトリを GitHub にプッシュ
+2. [Vercel](https://vercel.com/new) でリポジトリを Import
+3. Environment Variables で `CALIL_APPKEY` を **Production / Preview / Development** すべてに登録
+4. Deploy
+
+以降、`git push origin main` で自動デプロイされます。
+
+## データ提供
+
+図書館データは [カーリル](https://calil.jp/) の API を利用しています。
